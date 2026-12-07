@@ -19,6 +19,9 @@ package de.jost_net.JVerein.gui.navigation;
 import java.rmi.RemoteException;
 import org.eclipse.swt.graphics.Image;
 
+import de.jost_net.JVerein.gui.action.LesefelddefinitionenAction;
+import de.jost_net.JVerein.gui.action.StartViewAction;
+import de.jost_net.JVerein.gui.view.LesefeldListeView;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.NavigationItem;
@@ -43,6 +46,26 @@ public class JVereinNavigationItem extends AbstractItem
   {
     super(parent, navitext, action, icon);
     this.action = action;
+  }
+
+  @Override
+  public String[] getAttributeNames()
+  {
+    return new String[] { "name", "view" };
+  }
+
+  @Override
+  public Object getAttribute(String name)
+  {
+    if ("view".equals(name))
+    {
+      if (action instanceof StartViewAction)
+        return ((StartViewAction) action).getViewClass().getName();
+      if (action instanceof LesefelddefinitionenAction)
+        return LesefeldListeView.class.getName();
+      return null;
+    }
+    return super.getAttribute(name);
   }
 
   /**

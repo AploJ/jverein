@@ -38,6 +38,11 @@ public class StartViewAction implements Action
     this.mitContext = mitContext;
   }
 
+  public Class<? extends AbstractView> getViewClass()
+  {
+    return viewClass;
+  }
+
   @Override
   public void handleAction(Object context)
   {
