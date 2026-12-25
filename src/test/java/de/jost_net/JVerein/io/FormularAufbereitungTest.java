@@ -1,5 +1,6 @@
 package de.jost_net.JVerein.io;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
@@ -10,6 +11,7 @@ import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URISyntaxException;
+import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
@@ -23,7 +25,9 @@ import org.mockito.Mockito;
 import com.itextpdf.text.Document;
 import com.itextpdf.text.DocumentException;
 import com.itextpdf.text.Paragraph;
+import com.itextpdf.text.pdf.PdfReader;
 import com.itextpdf.text.pdf.PdfWriter;
+import com.itextpdf.text.pdf.parser.PdfTextExtractor;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
@@ -148,6 +152,42 @@ public class FormularAufbereitungTest
     aufbereitung.addZUGFeRD(rechnung, false);
 
     file.deleteOnExit();
+  }
+
+  @Test
+  @DisplayName("Entwurf-Hinweis nur in der Formularvorschau anzeigen")
+  void entwurfHinweisNurInVorschau()
+      throws ApplicationException, IOException, DocumentException
+  {
+    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+    Document doc = new Document();
+    PdfWriter writer = PdfWriter.getInstance(doc, bos);
+    doc.open();
+    doc.add(new Paragraph("Formulartest"));
+    doc.close();
+    writer.close();
+
+    Formular formular = mock(Formular.class);
+    doReturn(1).when(formular).getZaehler();
+    doReturn(bos.toByteArray()).when(formular).getInhalt();
+    doReturn(PseudoIterator.fromArray(new Formularfeld[0])).when(formular)
+        .getFormularfelder(1);
+
+    for (boolean entwurf : new boolean[] { true, false })
+    {
+      File file = File.createTempFile("formular-entwurf", ".pdf");
+      FormularAufbereitung aufbereitung = new FormularAufbereitung(file,
+          false, false);
+      aufbereitung.writeForm(formular, Collections.emptyMap(), entwurf);
+      aufbereitung.closeFormular();
+
+      PdfReader reader = new PdfReader(Files.readAllBytes(file.toPath()));
+      String text = PdfTextExtractor.getTextFromPage(reader, 1);
+      reader.close();
+
+      assertEquals(entwurf, text.contains("ENTWURF"));
+      file.deleteOnExit();
+    }
   }
 
   @Test

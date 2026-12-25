@@ -16,7 +16,6 @@
  **********************************************************************/
 package de.jost_net.JVerein.Variable;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.Calendar;
@@ -24,9 +23,6 @@ import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.HashMap;
 import java.util.Map;
-
-import com.itextpdf.text.BadElementException;
-import com.itextpdf.text.Image;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
@@ -36,9 +32,9 @@ import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Spendenbescheinigung;
 import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
+import de.jost_net.JVerein.util.SpendenbescheinigungUtil;
 import de.jost_net.JVerein.util.StringTool;
 import de.willuhn.logging.Logger;
-import de.willuhn.util.Base64;
 import net.numericalchameleon.util.GermanNumber;
 
 public class SpendenbescheinigungMap extends AbstractMap
@@ -326,37 +322,10 @@ public class SpendenbescheinigungMap extends AbstractMap
               .getEinstellung(Property.BEGUENSTIGTERZWECK);
           break;
         case UNTERSCHRIFT:
-          String unterschrift = (String) Einstellungen
-              .getEinstellung(Property.UNTERSCHRIFT);
-          if (spb.isEchteGeldspende()
-              && (Boolean) Einstellungen
-                  .getEinstellung(Property.UNTERSCHRIFTDRUCKEN)
-              && unterschrift != null && !unterschrift.isBlank())
+          value = SpendenbescheinigungUtil.getUnterschriftImage(spb);
+          if (value == null)
           {
-            try
-            {
-              Image i = Image.getInstance(Base64.decode(unterschrift));
-              int width = 400;
-              int height = 55;
-              float w = i.getWidth() / width;
-              float h = i.getHeight() / height;
-              if (w > h)
-              {
-                h = i.getHeight() / w;
-                w = width;
-              }
-              else
-              {
-                w = i.getWidth() / h;
-                h = height;
-              }
-              i.scaleToFit(w, h);
-              value = i;
-            }
-            catch (BadElementException | IOException e)
-            {
-              // Dann drucken wir halt keine Unterschrift
-            }
+            value = "";
           }
           break;
       }

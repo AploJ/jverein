@@ -30,6 +30,7 @@ import com.itextpdf.text.Chunk;
 import com.itextpdf.text.DocumentException;
 import com.itextpdf.text.Element;
 import com.itextpdf.text.FontFactory;
+import com.itextpdf.text.Image;
 import com.itextpdf.text.Paragraph;
 import com.itextpdf.text.pdf.PdfAConformanceException;
 import com.itextpdf.text.pdf.PdfPCell;
@@ -51,10 +52,10 @@ import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Spendenbescheinigung;
 import de.jost_net.JVerein.util.JVDateFormatJJJJ;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
+import de.jost_net.JVerein.util.SpendenbescheinigungUtil;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.rmi.DBObject;
 import de.willuhn.util.ApplicationException;
-import de.willuhn.util.Base64;
 
 /**
  * Action zur Generierung von Spendenbescheinigungen aus der Datenbank.<br>
@@ -91,6 +92,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     for (DBObject o : list)
     {
       Spendenbescheinigung spb = (Spendenbescheinigung) o;
+      SpendenbescheinigungUtil.validateUnterschrift(spb.isEchteGeldspende());
       gc.setTime(spb.getBescheinigungsdatum());
       Formular spendeformular = spb.getFormular();
       if (spendeformular == null && (gc.get(GregorianCalendar.YEAR) <= 2013))
@@ -488,20 +490,13 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
           8);
     }
 
-    boolean unterschriftDrucken = false;
-    String unterschrift = (String) Einstellungen
-        .getEinstellung(Property.UNTERSCHRIFT);
-    if ((Boolean) Einstellungen.getEinstellung(Property.UNTERSCHRIFTDRUCKEN)
-        && unterschrift != null && !unterschrift.isBlank()
-        && spb.isEchteGeldspende())
-    {
-      unterschriftDrucken = true;
-    }
+    Object unterschrift = map
+        .get(SpendenbescheinigungVar.UNTERSCHRIFT.getName());
 
-    if (unterschriftDrucken)
+    if (unterschrift instanceof Image)
     {
       rpt.add("\n", 8);
-      rpt.add(Base64.decode(unterschrift), 400, 55, 0);
+      rpt.add((Image) unterschrift);
     }
     else
     {
@@ -518,7 +513,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
             + "(Ort, Datum und Unterschrift des Zuwendungsempfängers)",
         8);
 
-    if (unterschriftDrucken)
+    if (unterschrift instanceof Image)
     {
       rpt.addLight(
           "\nDie maschinelle Erstellung der Zuwendungsbestätigung wurde dem "
