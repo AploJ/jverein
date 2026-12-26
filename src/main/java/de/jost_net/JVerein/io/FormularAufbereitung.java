@@ -205,8 +205,7 @@ public class FormularAufbereitung
     writeForm(formular, map, false);
   }
 
-  public void writeForm(Formular formular, Map<String, Object> map,
-      boolean entwurf)
+  public void writeForm(Formular formular, Map<String, Object> map, boolean entwurf)
       throws IOException, DocumentException, ApplicationException
   {
 
@@ -271,16 +270,14 @@ public class FormularAufbereitung
   private void addEntwurfHinweis(PdfContentByte contentByte)
       throws IOException, DocumentException
   {
-    BaseFont font = BaseFont.createFont(BaseFont.HELVETICA, BaseFont.WINANSI,
-        BaseFont.NOT_EMBEDDED);
+    BaseFont font = BaseFont.createFont(BaseFont.HELVETICA, BaseFont.WINANSI, BaseFont.NOT_EMBEDDED);
     PdfGState state = new PdfGState();
     state.setFillOpacity(0.35f);
 
     contentByte.saveState();
     contentByte.setGState(state);
     ColumnText.showTextAligned(contentByte, Element.ALIGN_CENTER,
-        new Phrase("ENTWURF",
-            new Font(font, 48, Font.NORMAL, BaseColor.GRAY)),
+        new Phrase("ENTWURF", new Font(font, 48, Font.NORMAL, BaseColor.GRAY)),
         contentByte.getPdfDocument().getPageSize().getWidth() / 2,
         contentByte.getPdfDocument().getPageSize().getHeight() / 2, 45);
     contentByte.restoreState();

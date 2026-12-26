@@ -35,8 +35,7 @@ public class SpendenbescheinigungUtil
   public static Image getUnterschriftImage()
       throws ApplicationException, RemoteException
   {
-    String unterschrift = (String) Einstellungen
-        .getEinstellung(Property.UNTERSCHRIFT);
+    String unterschrift = (String) Einstellungen.getEinstellung(Property.UNTERSCHRIFT);
     if (unterschrift == null || unterschrift.isBlank())
     {
       throw new ApplicationException(UNTERSCHRIFT_FEHLT);

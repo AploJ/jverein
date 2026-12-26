@@ -71,14 +71,12 @@ public class FormularAnzeigeAction implements Action
     {
       Object unterschrift = null;
       FormularArt formularArt = formular.getArt();
-      boolean echteGeldspende = formularArt
-          != FormularArt.SACHSPENDENBESCHEINIGUNG;
+      boolean echteGeldspende = formularArt != FormularArt.SACHSPENDENBESCHEINIGUNG;
       if (formularArt == FormularArt.SPENDENBESCHEINIGUNG
           || formularArt == FormularArt.SAMMELSPENDENBESCHEINIGUNG
           || formularArt == FormularArt.SACHSPENDENBESCHEINIGUNG)
       {
-        if (echteGeldspende && (Boolean) Einstellungen
-            .getEinstellung(Property.UNTERSCHRIFTDRUCKEN))
+        if (echteGeldspende && (Boolean) Einstellungen.getEinstellung(Property.UNTERSCHRIFTDRUCKEN))
         {
           unterschrift = SpendenbescheinigungUtil.getUnterschriftImage();
         }
@@ -94,8 +92,7 @@ public class FormularAnzeigeAction implements Action
         case SACHSPENDENBESCHEINIGUNG:
           map = SpendenbescheinigungMap.getDummyMap(map);
           map = MitgliedMap.getDummyMap(map);
-          map.put(SpendenbescheinigungVar.UNTERSCHRIFT.getName(),
-              unterschrift == null ? "" : unterschrift);
+          map.put(SpendenbescheinigungVar.UNTERSCHRIFT.getName(), unterschrift == null ? "" : unterschrift);
           break;
         case FREIESFORMULAR:
           map = MitgliedMap.getDummyMap(map);

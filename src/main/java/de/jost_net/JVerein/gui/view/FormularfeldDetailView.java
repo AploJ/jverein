@@ -51,10 +51,8 @@ public class FormularfeldDetailView extends AbstractDetailView
     group.addLabelPair("Von links", control.getX());
     group.addLabelPair("Von unten", control.getY());
     group.addLabelPair("Schriftart", control.getFont());
-    group.addLabelPair("Schriftgröße / Bildskalierung",
-        control.getFontsize());
-    control.getFontsize().getControl()
-        .setToolTipText("Bei Bildern: 10 = 100 %");
+    group.addLabelPair("Schriftgröße / Bildskalierung", control.getFontsize());
+    control.getFontsize().getControl().setToolTipText("Bei Bildern: 10 = 100 %");
     group.addLabelPair("Ausrichtung", control.getAusrichtung());
 
     ButtonAreaRtoL buttons = new ButtonAreaRtoL();
