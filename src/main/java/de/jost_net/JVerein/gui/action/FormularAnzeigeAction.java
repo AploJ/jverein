@@ -20,6 +20,8 @@ import java.io.File;
 import java.rmi.RemoteException;
 import java.util.Map;
 
+import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.Variable.AllgemeineMap;
 import de.jost_net.JVerein.Variable.BuchungMap;
 import de.jost_net.JVerein.Variable.LastschriftMap;
@@ -67,6 +69,7 @@ public class FormularAnzeigeAction implements Action
     }
     try
     {
+      Object unterschrift = null;
       FormularArt formularArt = formular.getArt();
       boolean echteGeldspende = formularArt
           != FormularArt.SACHSPENDENBESCHEINIGUNG;
@@ -74,7 +77,11 @@ public class FormularAnzeigeAction implements Action
           || formularArt == FormularArt.SAMMELSPENDENBESCHEINIGUNG
           || formularArt == FormularArt.SACHSPENDENBESCHEINIGUNG)
       {
-        SpendenbescheinigungUtil.validateUnterschrift(echteGeldspende);
+        if (echteGeldspende && (Boolean) Einstellungen
+            .getEinstellung(Property.UNTERSCHRIFTDRUCKEN))
+        {
+          unterschrift = SpendenbescheinigungUtil.getUnterschriftImage();
+        }
       }
 
       final File file = File.createTempFile("formular", ".pdf");
@@ -87,8 +94,6 @@ public class FormularAnzeigeAction implements Action
         case SACHSPENDENBESCHEINIGUNG:
           map = SpendenbescheinigungMap.getDummyMap(map);
           map = MitgliedMap.getDummyMap(map);
-          Object unterschrift = SpendenbescheinigungUtil
-              .getUnterschriftImage(echteGeldspende);
           map.put(SpendenbescheinigungVar.UNTERSCHRIFT.getName(),
               unterschrift == null ? "" : unterschrift);
           break;

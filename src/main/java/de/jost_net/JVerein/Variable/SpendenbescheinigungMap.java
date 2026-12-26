@@ -32,7 +32,6 @@ import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Spendenbescheinigung;
 import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
-import de.jost_net.JVerein.util.SpendenbescheinigungUtil;
 import de.jost_net.JVerein.util.StringTool;
 import de.willuhn.logging.Logger;
 import net.numericalchameleon.util.GermanNumber;
@@ -322,11 +321,7 @@ public class SpendenbescheinigungMap extends AbstractMap
               .getEinstellung(Property.BEGUENSTIGTERZWECK);
           break;
         case UNTERSCHRIFT:
-          value = SpendenbescheinigungUtil.getUnterschriftImage(spb);
-          if (value == null)
-          {
-            value = "";
-          }
+          value = "";
           break;
       }
       map.put(var.getName(), value);
@@ -602,6 +597,7 @@ public class SpendenbescheinigungMap extends AbstractMap
           {
             value = "2022 bis 2024";
           }
+          break;
         case ZWECK:
           value = "Spende";
           break;

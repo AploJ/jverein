@@ -92,7 +92,12 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     for (DBObject o : list)
     {
       Spendenbescheinigung spb = (Spendenbescheinigung) o;
-      SpendenbescheinigungUtil.validateUnterschrift(spb.isEchteGeldspende());
+      if (spb.isEchteGeldspende()
+          && (Boolean) Einstellungen
+              .getEinstellung(Property.UNTERSCHRIFTDRUCKEN))
+      {
+        SpendenbescheinigungUtil.getUnterschriftImage();
+      }
       gc.setTime(spb.getBescheinigungsdatum());
       Formular spendeformular = spb.getFormular();
       if (spendeformular == null && (gc.get(GregorianCalendar.YEAR) <= 2013))
@@ -133,11 +138,12 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       Spendenbescheinigung spb, File file, Adressblatt adressblatt)
       throws IOException, DocumentException, ApplicationException
   {
+    Map<String, Object> map = new SpendenbescheinigungMap().getMap(spb, null);
+    addUnterschrift(spb, map);
     if (fos == null)
     {
       fos = new FileOutputStream(file);
     }
-    Map<String, Object> map = new SpendenbescheinigungMap().getMap(spb, null);
     map = new AllgemeineMap().getMap(map);
     boolean isSammelbestaetigung = spb.isSammelbestaetigung();
     if (rpt == null)
@@ -668,10 +674,30 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
   {
     Spendenbescheinigung spb = (Spendenbescheinigung) object;
     Map<String, Object> map = new SpendenbescheinigungMap().getMap(spb, null);
+    addUnterschrift(spb, map);
     map = new AllgemeineMap().getMap(map);
     if (spb.getMitglied() != null)
       map = new MitgliedMap().getMap(spb.getMitglied(), map);
     return map;
+  }
+
+  private void addUnterschrift(Spendenbescheinigung spb,
+      Map<String, Object> map) throws RemoteException
+  {
+    if (spb.isEchteGeldspende()
+        && (Boolean) Einstellungen
+            .getEinstellung(Property.UNTERSCHRIFTDRUCKEN))
+    {
+      try
+      {
+        map.put(SpendenbescheinigungVar.UNTERSCHRIFT.getName(),
+            SpendenbescheinigungUtil.getUnterschriftImage());
+      }
+      catch (ApplicationException e)
+      {
+        throw new RemoteException(e.getMessage(), e);
+      }
+    }
   }
 
   @Override

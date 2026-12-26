@@ -21,8 +21,6 @@ import com.itextpdf.text.Image;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.rmi.Spendenbescheinigung;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 import de.willuhn.util.Base64;
 
@@ -34,46 +32,9 @@ public class SpendenbescheinigungUtil
       + "unter Administration -> Einstellungen -> Spendenbescheinigungen "
       + "definieren.";
 
-  public static Image getUnterschriftImage(Spendenbescheinigung spb)
-      throws RemoteException
+  public static Image getUnterschriftImage()
+      throws ApplicationException, RemoteException
   {
-    return getUnterschriftImage(spb.isEchteGeldspende());
-  }
-
-  public static Image getUnterschriftImage(boolean echteGeldspende)
-      throws RemoteException
-  {
-    if (!sollUnterschriftDrucken(echteGeldspende))
-    {
-      return null;
-    }
-
-    String unterschrift = (String) Einstellungen
-        .getEinstellung(Property.UNTERSCHRIFT);
-    if (unterschrift == null || unterschrift.isBlank())
-    {
-      return null;
-    }
-
-    try
-    {
-      return createImage(unterschrift);
-    }
-    catch (BadElementException | IOException | IllegalArgumentException e)
-    {
-      Logger.error("Unterschriften-Bild konnte nicht geladen werden", e);
-      return null;
-    }
-  }
-
-  public static void validateUnterschrift(boolean echteGeldspende)
-      throws RemoteException, ApplicationException
-  {
-    if (!sollUnterschriftDrucken(echteGeldspende))
-    {
-      return;
-    }
-
     String unterschrift = (String) Einstellungen
         .getEinstellung(Property.UNTERSCHRIFT);
     if (unterschrift == null || unterschrift.isBlank())
@@ -83,27 +44,14 @@ public class SpendenbescheinigungUtil
 
     try
     {
-      createImage(unterschrift);
+      Image image = Image.getInstance(Base64.decode(unterschrift));
+      image.scaleToFit(UNTERSCHRIFT_BREITE, UNTERSCHRIFT_HOEHE);
+      return image;
     }
     catch (BadElementException | IOException | IllegalArgumentException e)
     {
       throw new ApplicationException(UNTERSCHRIFT_FEHLT, e);
     }
-  }
-
-  private static boolean sollUnterschriftDrucken(boolean echteGeldspende)
-      throws RemoteException
-  {
-    return echteGeldspende && (Boolean) Einstellungen
-        .getEinstellung(Property.UNTERSCHRIFTDRUCKEN);
-  }
-
-  private static Image createImage(String unterschrift)
-      throws BadElementException, IOException
-  {
-    Image image = Image.getInstance(Base64.decode(unterschrift));
-    image.scaleToFit(UNTERSCHRIFT_BREITE, UNTERSCHRIFT_HOEHE);
-    return image;
   }
 
   private SpendenbescheinigungUtil()

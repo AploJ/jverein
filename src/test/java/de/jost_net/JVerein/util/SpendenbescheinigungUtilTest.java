@@ -14,15 +14,12 @@ import com.itextpdf.text.Image;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.rmi.Spendenbescheinigung;
 import de.willuhn.util.ApplicationException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 class SpendenbescheinigungUtilTest
 {
@@ -35,47 +32,33 @@ class SpendenbescheinigungUtilTest
     ByteArrayOutputStream bytes = new ByteArrayOutputStream();
     ImageIO.write(source, "png", bytes);
 
-    Spendenbescheinigung spb = mock(Spendenbescheinigung.class);
-    when(spb.isEchteGeldspende()).thenReturn(true);
-
     try (MockedStatic<Einstellungen> einstellungen = Mockito
         .mockStatic(Einstellungen.class))
     {
       einstellungen
-          .when(() -> Einstellungen.getEinstellung(Property.UNTERSCHRIFTDRUCKEN))
-          .thenReturn(Boolean.TRUE);
-      einstellungen
           .when(() -> Einstellungen.getEinstellung(Property.UNTERSCHRIFT))
           .thenReturn(Base64.getEncoder().encodeToString(bytes.toByteArray()));
 
-      Image signature = SpendenbescheinigungUtil.getUnterschriftImage(true);
-      Image donationSignature = SpendenbescheinigungUtil
-          .getUnterschriftImage(spb);
+      Image signature = SpendenbescheinigungUtil.getUnterschriftImage();
 
       assertNotNull(signature);
-      assertNotNull(donationSignature);
       assertTrue(signature.getScaledWidth() <= 400);
       assertTrue(signature.getScaledHeight() <= 55);
-      assertTrue(donationSignature.getScaledWidth() <= 400);
-      assertTrue(donationSignature.getScaledHeight() <= 55);
     }
   }
 
   @Test
-  void validateUnterschriftMeldetFehlendesBild()
+  void getUnterschriftImageMeldetFehlendesBild() throws Exception
   {
     try (MockedStatic<Einstellungen> einstellungen = Mockito
         .mockStatic(Einstellungen.class))
     {
       einstellungen
-          .when(() -> Einstellungen.getEinstellung(Property.UNTERSCHRIFTDRUCKEN))
-          .thenReturn(Boolean.TRUE);
-      einstellungen
           .when(() -> Einstellungen.getEinstellung(Property.UNTERSCHRIFT))
           .thenReturn("");
 
       ApplicationException exception = assertThrows(ApplicationException.class,
-          () -> SpendenbescheinigungUtil.validateUnterschrift(true));
+          SpendenbescheinigungUtil::getUnterschriftImage);
       assertEquals(SpendenbescheinigungUtil.UNTERSCHRIFT_FEHLT,
           exception.getMessage());
     }
