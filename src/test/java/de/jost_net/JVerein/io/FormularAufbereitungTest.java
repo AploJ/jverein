@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -15,6 +16,8 @@ import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
+
+import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -27,7 +30,12 @@ import com.itextpdf.text.DocumentException;
 import com.itextpdf.text.Paragraph;
 import com.itextpdf.text.pdf.PdfReader;
 import com.itextpdf.text.pdf.PdfWriter;
+import com.itextpdf.text.pdf.parser.ImageRenderInfo;
+import com.itextpdf.text.pdf.parser.Matrix;
+import com.itextpdf.text.pdf.parser.PdfReaderContentParser;
 import com.itextpdf.text.pdf.parser.PdfTextExtractor;
+import com.itextpdf.text.pdf.parser.RenderListener;
+import com.itextpdf.text.pdf.parser.TextRenderInfo;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
@@ -188,6 +196,82 @@ public class FormularAufbereitungTest
       assertEquals(entwurf, text.contains("ENTWURF"));
       file.deleteOnExit();
     }
+  }
+
+  @Test
+  @DisplayName("Bildfelder werden als Bild gerendert und mit Schriftgröße skaliert")
+  void bildfeldWirdAlsBildMitSchriftgroesseSkaliert()
+      throws Exception
+  {
+    Formularfeld feld = mock(Formularfeld.class);
+    doReturn("signature").when(feld).getName();
+    doReturn(Fonts.FreeSans.getName()).when(feld).getFont();
+    doReturn(20d).when(feld).getX();
+    doReturn(200d).when(feld).getY();
+    doReturn(Ausrichtung.LINKS).when(feld).getAusrichtung();
+    doReturn(5).when(feld).getFontsize();
+
+    ByteArrayOutputStream imageBytes = new ByteArrayOutputStream();
+    ImageIO.write(new BufferedImage(100, 80, BufferedImage.TYPE_INT_RGB),
+        "png", imageBytes);
+
+    ByteArrayOutputStream formBytes = new ByteArrayOutputStream();
+    Document source = new Document();
+    PdfWriter sourceWriter = PdfWriter.getInstance(source, formBytes);
+    source.open();
+    source.newPage();
+    source.add(new Paragraph(" "));
+    source.close();
+    sourceWriter.close();
+
+    Formular formular = mock(Formular.class);
+    doReturn(1).when(formular).getZaehler();
+    doReturn(formBytes.toByteArray()).when(formular).getInhalt();
+    doReturn(PseudoIterator.fromArray(new Formularfeld[] { feld }))
+        .when(formular).getFormularfelder(1);
+
+    File file = File.createTempFile("formular-bildfeld", ".pdf");
+    FormularAufbereitung aufbereitung = new FormularAufbereitung(file, false,
+        false);
+    aufbereitung.writeForm(formular,
+        Collections.singletonMap("signature",
+            com.itextpdf.text.Image.getInstance(imageBytes.toByteArray())));
+    aufbereitung.closeFormular();
+
+    PdfReader reader = new PdfReader(Files.readAllBytes(file.toPath()));
+    assertTrue(PdfTextExtractor.getTextFromPage(reader, 1)
+        .indexOf("Rectangle:") < 0);
+    float[] imageDimensions = { 0, 0 };
+    new PdfReaderContentParser(reader).processContent(1, new RenderListener()
+    {
+      @Override
+      public void beginTextBlock()
+      {
+      }
+
+      @Override
+      public void renderText(TextRenderInfo renderInfo)
+      {
+      }
+
+      @Override
+      public void endTextBlock()
+      {
+      }
+
+      @Override
+      public void renderImage(ImageRenderInfo renderInfo)
+      {
+        Matrix matrix = renderInfo.getImageCTM();
+        imageDimensions[0] = matrix.get(Matrix.I11);
+        imageDimensions[1] = matrix.get(Matrix.I22);
+      }
+    });
+    reader.close();
+
+    assertEquals(50, imageDimensions[0], 0.01);
+    assertEquals(40, imageDimensions[1], 0.01);
+    file.deleteOnExit();
   }
 
   @Test
